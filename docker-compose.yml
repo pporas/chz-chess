@@ -1,0 +1,66 @@
+version: '3.8'
+
+services:
+  db:
+    image: mariadb:11
+    container_name: chz-chess-db
+    environment:
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_DATABASE: chz_chess
+      MYSQL_USER: chzchess
+      MYSQL_PASSWORD: chzchess
+    volumes:
+      - db_data:/var/lib/mysql
+    ports:
+      - "3306:3306"
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - chz-chess-network
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: chz-chess-backend
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: chz_chess
+      DB_USER: chzchess
+      DB_PASSWORD: chzchess
+      JWT_SECRET: ${JWT_SECRET:-your-super-secret-key-change-in-production-min-256-bits}
+      CHZZK_CLIENT_ID: ${CHZZK_CLIENT_ID}
+      CHZZK_CLIENT_SECRET: ${CHZZK_CLIENT_SECRET}
+      CHZZK_REDIRECT_URI: ${CHZZK_REDIRECT_URI:-http://localhost:3000/callback}
+      WS_ALLOWED_ORIGINS: ${WS_ALLOWED_ORIGINS:-http://localhost:3000}
+      SPRING_PROFILES_ACTIVE: docker
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - chz-chess-network
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: chz-chess-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - chz-chess-network
+
+networks:
+  chz-chess-network:
+    driver: bridge
+
+volumes:
+  db_data:

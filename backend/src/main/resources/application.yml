@@ -1,0 +1,79 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /api
+
+spring:
+  application:
+    name: chz-chess
+  datasource:
+    url: jdbc:mariadb://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:chz_chess}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Seoul
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:password}
+    driver-class-name: org.mariadb.jdbc.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      idle-timeout: 300000
+      connection-timeout: 20000
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MariaDBDialect
+        format_sql: true
+        show_sql: false
+    open-in-view: false
+  data:
+    web:
+      pageable:
+        default-page-size: 20
+        max-page-size: 100
+  security:
+    oauth2:
+      client:
+        registration:
+          chzzk:
+            client-id: ${CHZZK_CLIENT_ID}
+            client-secret: ${CHZZK_CLIENT_SECRET}
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+            authorization-grant-type: authorization_code
+            scope: openid,profile,email
+            client-name: CHZZK
+        provider:
+          chzzk:
+            authorization-uri: https://accounts.chzzk.naver.com/oauth2/authorize
+            token-uri: https://accounts.chzzk.naver.com/oauth2/token
+            user-info-uri: https://openapi.chzzk.naver.com/v1/users/me
+            user-name-attribute: id
+  webflux:
+    base-path: /api
+
+# JWT Configuration
+jwt:
+  secret: ${JWT_SECRET:your-super-secret-key-change-in-production-min-256-bits}
+  access-token-expiration: 3600000 # 1 hour
+  refresh-token-expiration: 604800000 # 7 days
+
+# CHZZK Configuration
+chzzk:
+  api:
+    base-url: https://api.chzzk.naver.com
+    chat-url: wss://chat.chzzk.naver.com
+  client-id: ${CHZZK_CLIENT_ID}
+  client-secret: ${CHZZK_CLIENT_SECRET}
+  redirect-uri: ${CHZZK_REDIRECT_URI:http://localhost:3000/callback}
+
+# WebSocket
+websocket:
+  allowed-origins: ${WS_ALLOWED_ORIGINS:http://localhost:3000}
+
+# Logging
+logging:
+  level:
+    com.chzchess: DEBUG
+    org.springframework.security: DEBUG
+    org.springframework.web.socket: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
