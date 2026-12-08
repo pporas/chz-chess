@@ -1,20 +1,20 @@
-import { Outlet, NavLink, useNavigate } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
+import { Outlet, Link, useNavigate } from 'react-router-dom';
+import { Toaster } from 'react-hot-toast';
 import { useAuthStore } from '../../store/authStore';
 import { api } from '../../utils/api';
-import { Toaster } from 'react-hot-toast';
+import Avatar from '../Avatar';
+import { homePathFor, isAdmin } from '../../utils/routes';
 import './Layout.css';
 
 export default function Layout() {
-  const { t } = useTranslation();
   const { user, logout } = useAuthStore();
   const navigate = useNavigate();
 
   const handleLogout = async () => {
     try {
       await api.auth.logout();
-    } catch (e) {
-      console.error('Logout error:', e);
+    } catch {
+      // 서버 로그아웃 실패와 무관하게 로컬 세션은 정리한다
     }
     logout();
     navigate('/login');
@@ -23,33 +23,27 @@ export default function Layout() {
   return (
     <div className="layout">
       <header className="header">
-        <div className="header-left">
-          <NavLink to="/" className="logo">
-            <span className="logo-icon">♟</span>
-            <span className="logo-text">{t('app.title')}</span>
-          </NavLink>
-        </div>
-        <div className="header-right">
-          {user && (
-            <div className="user-menu">
-              <img
-                src={user.profileImageUrl}
-                alt={user.nickname}
-                className="user-avatar"
-              />
-              <span className="user-nickname">{user.nickname}</span>
-              <span className="user-rating">{t('game.rating')}: {user.rating}</span>
-              <button className="btn btn-secondary" onClick={handleLogout}>
-                {t('auth.logout')}
-              </button>
-            </div>
-          )}
-        </div>
+        <Link to={homePathFor(user)} className="logo">
+          <span className="logo-mark" aria-hidden="true">
+            ♞
+          </span>
+          chz-chess
+          {isAdmin(user) && <span className="admin-badge">관리자</span>}
+        </Link>
+        {user && (
+          <div className="user-menu">
+            <Avatar src={user.profileImageUrl} name={user.nickname} />
+            <span className="user-nickname">{user.nickname}</span>
+            <button className="btn btn-ghost btn-sm" onClick={handleLogout}>
+              로그아웃
+            </button>
+          </div>
+        )}
       </header>
-      <main className="main-content">
+      <main className="main">
         <Outlet />
       </main>
-      <Toaster position="top-right" />
+      <Toaster position="top-center" />
     </div>
   );
 }

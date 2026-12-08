@@ -23,10 +23,9 @@ public class AuthResponse {
         private String chzzkUserId;
         private String nickname;
         private String profileImageUrl;
-        private Integer rating;
-        private Integer totalGames;
-        private Integer wins;
-        private Integer losses;
-        private Integer draws;
+        private boolean hasChzzkChannel;
+        /** 치지직 로그인으로 받은 토큰이 있어 스트리머 계정으로 채팅을 보낼 수 있는지 */
+        private boolean canSendChat;
+        private String role;
     }
 }

@@ -1,3 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <text y=".9em" font-size="90">♟</text>
+  <rect x="10" y="10" width="80" height="80" rx="12" fill="#0F1117" stroke="#00FFA3" stroke-width="3"/>
+  <path d="M50 25 L55 35 L45 35 L50 25 Z" fill="#00FFA3"/>
+  <path d="M50 25 L55 35 L65 35 L57 42 L60 52 L50 46 L40 52 L43 42 L35 35 L45 35 L50 25 Z" fill="#00FFA3"/>
+  <circle cx="50" cy="65" r="8" fill="#00FFA3"/>
+  <rect x="35" y="78" width="30" height="4" rx="2" fill="#00FFA3"/>
 </svg>

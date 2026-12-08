@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { User, AuthResponse } from '../types';
+import type { User, AuthResponse } from '../types';
 
 interface AuthState {
   user: User | null;
@@ -10,7 +10,6 @@ interface AuthState {
   setAuth: (auth: AuthResponse) => void;
   setUser: (user: User) => void;
   logout: () => void;
-  updateRating: (rating: number) => void;
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -38,10 +37,6 @@ export const useAuthStore = create<AuthState>()(
           refreshToken: null,
           isAuthenticated: false,
         }),
-      updateRating: (rating: number) =>
-        set((state) => ({
-          user: state.user ? { ...state.user, rating } : null,
-        })),
     }),
     {
       name: 'chz-chess-auth',

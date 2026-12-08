@@ -10,15 +10,26 @@ export default defineConfig({
     },
   },
   server: {
-    port: 5173,
+    port: 3000,
     proxy: {
       '/api': {
-        target: 'http://localhost:8080',
+        target: process.env.API_TARGET ?? 'http://localhost:8080',
         changeOrigin: true,
       },
-      '/ws': {
-        target: 'http://localhost:8080',
-        ws: true,
+    },
+  },
+  build: {
+    outDir: 'dist',
+    sourcemap: false,
+    rollupOptions: {
+      output: {
+        // 체스 라이브러리는 게임/기보 화면에서만 불러오도록 따로 묶는다.
+        // react/jsx-runtime이 체스 청크로 들어가면 첫 화면이 체스 청크까지 받게 되므로 경로로 나눈다.
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return;
+          if (/[\\/]node_modules[\\/](chess\.js|react-chessboard|react-dnd[^\\/]*|dnd-core)[\\/]/.test(id)) return 'chess';
+          if (/[\\/]node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler|@remix-run)[\\/]/.test(id)) return 'vendor';
+        },
       },
     },
   },

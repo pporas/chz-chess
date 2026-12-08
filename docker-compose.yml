@@ -1,18 +1,17 @@
-version: '3.8'
-
 services:
   db:
     image: mariadb:11
     container_name: chz-chess-db
+    restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: password
-      MYSQL_DATABASE: chz_chess
-      MYSQL_USER: chzchess
-      MYSQL_PASSWORD: chzchess
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-password}
+      MYSQL_DATABASE: ${DB_NAME:-chz_chess}
+      MYSQL_USER: ${DB_USER:-chzchess}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-chzchess}
     volumes:
       - db_data:/var/lib/mysql
     ports:
-      - "3306:3306"
+      - "127.0.0.1:3306:3306"
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 10s
@@ -26,23 +25,31 @@ services:
       context: .
       dockerfile: Dockerfile.backend
     container_name: chz-chess-backend
+    restart: unless-stopped
     environment:
       DB_HOST: db
       DB_PORT: 3306
-      DB_NAME: chz_chess
-      DB_USER: chzchess
-      DB_PASSWORD: chzchess
+      DB_NAME: ${DB_NAME:-chz_chess}
+      DB_USER: ${DB_USER:-chzchess}
+      DB_PASSWORD: ${DB_PASSWORD:-chzchess}
       JWT_SECRET: ${JWT_SECRET:-your-super-secret-key-change-in-production-min-256-bits}
-      CHZZK_CLIENT_ID: ${CHZZK_CLIENT_ID}
-      CHZZK_CLIENT_SECRET: ${CHZZK_CLIENT_SECRET}
+      CHZZK_CLIENT_ID: ${CHZZK_CLIENT_ID:-}
+      CHZZK_CLIENT_SECRET: ${CHZZK_CLIENT_SECRET:-}
       CHZZK_REDIRECT_URI: ${CHZZK_REDIRECT_URI:-http://localhost:3000/callback}
       WS_ALLOWED_ORIGINS: ${WS_ALLOWED_ORIGINS:-http://localhost:3000}
-      SPRING_PROFILES_ACTIVE: docker
+      DEV_LOGIN_ENABLED: ${DEV_LOGIN_ENABLED:-false}
+      ADMIN_CODE: ${ADMIN_CODE:-}
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     depends_on:
       db:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8080/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
     networks:
       - chz-chess-network
 
@@ -51,10 +58,15 @@ services:
       context: .
       dockerfile: Dockerfile.frontend
     container_name: chz-chess-frontend
+    restart: unless-stopped
     ports:
-      - "3000:80"
+      - "127.0.0.1:8081:80"
+      - "127.0.0.1:8443:443"
+    volumes:
+      - ./ssl:/etc/nginx/ssl:ro
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     networks:
       - chz-chess-network
 

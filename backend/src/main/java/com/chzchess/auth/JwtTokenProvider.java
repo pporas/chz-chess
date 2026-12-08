@@ -1,23 +1,25 @@
 package com.chzchess.auth;
 
-import io.jsonwebtoken.*;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.MalformedJwtException;
+import io.jsonwebtoken.UnsupportedJwtException;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
+import io.jsonwebtoken.security.SecurityException;
 import jakarta.annotation.PostConstruct;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.stereotype.Component;
 
-import java.security.Key;
+import javax.crypto.SecretKey;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.Date;
 
 @Component
-@RequiredArgsConstructor
 @Slf4j
 public class JwtTokenProvider {
 
@@ -30,27 +32,40 @@ public class JwtTokenProvider {
     @Value("${jwt.refresh-token-expiration}")
     private long refreshTokenExpiration;
 
-    private Key key;
-
-    private final UserDetailsService userDetailsService;
+    private SecretKey key;
 
     @PostConstruct
     protected void init() {
-        byte[] keyBytes = Decoders.BASE64.decode(secretKey);
+        byte[] keyBytes;
+        try {
+            byte[] decoded = Decoders.BASE64.decode(secretKey);
+            keyBytes = decoded.length >= 32 ? decoded : sha256(secretKey);
+        } catch (RuntimeException e) { // Base64가 아닌 일반 문자열 시크릿
+            byte[] raw = secretKey.getBytes(StandardCharsets.UTF_8);
+            keyBytes = raw.length >= 32 ? raw : sha256(secretKey);
+        }
         this.key = Keys.hmacShaKeyFor(keyBytes);
     }
 
-    public String createAccessToken(Authentication authentication) {
-        UserDetails userDetails = (UserDetails) authentication.getPrincipal();
+    private static byte[] sha256(String input) {
+        try {
+            return MessageDigest.getInstance("SHA-256")
+                    .digest(input.getBytes(StandardCharsets.UTF_8));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 not available", e);
+        }
+    }
+
+    public String createAccessToken(String username) {
         Date now = new Date();
         Date expiry = new Date(now.getTime() + accessTokenExpiration);
 
         return Jwts.builder()
-                .setSubject(userDetails.getUsername())
+                .subject(username)
                 .claim("type", "access")
-                .setIssuedAt(now)
-                .setExpiration(expiry)
-                .signWith(key, SignatureAlgorithm.HS256)
+                .issuedAt(now)
+                .expiration(expiry)
+                .signWith(key)
                 .compact();
     }
 
@@ -59,31 +74,21 @@ public class JwtTokenProvider {
         Date expiry = new Date(now.getTime() + refreshTokenExpiration);
 
         return Jwts.builder()
-                .setSubject(username)
+                .subject(username)
                 .claim("type", "refresh")
-                .setIssuedAt(now)
-                .setExpiration(expiry)
-                .signWith(key, SignatureAlgorithm.HS256)
+                .issuedAt(now)
+                .expiration(expiry)
+                .signWith(key)
                 .compact();
     }
 
-    public String createTokenPair(UserDetails userDetails) {
-        Authentication auth = new UsernamePasswordAuthenticationToken(userDetails, "", userDetails.getAuthorities());
-        String accessToken = createAccessToken(auth);
-        String refreshToken = createRefreshToken(userDetails.getUsername());
-        return accessToken + "." + refreshToken;
-    }
-
-    public Authentication getAuthentication(String token) {
-        Claims claims = parseClaims(token);
-        UserDetails userDetails = userDetailsService.loadUserByUsername(claims.getSubject());
-        return new UsernamePasswordAuthenticationToken(userDetails, "", userDetails.getAuthorities());
-    }
-
-    public boolean validateToken(String token) {
+    public Claims parseAndValidateClaims(String token) {
         try {
-            Jwts.parserBuilder().setSigningKey(key).build().parseClaimsJws(token);
-            return true;
+            return Jwts.parser()
+                    .verifyWith(key)
+                    .build()
+                    .parseSignedClaims(token)
+                    .getPayload();
         } catch (SecurityException | MalformedJwtException e) {
             log.debug("Invalid JWT signature: {}", e.getMessage());
         } catch (ExpiredJwtException e) {
@@ -91,47 +96,33 @@ public class JwtTokenProvider {
         } catch (UnsupportedJwtException e) {
             log.debug("Unsupported JWT token: {}", e.getMessage());
         } catch (IllegalArgumentException e) {
-            log.debug("JWT token compact of handler are invalid: {}", e.getMessage());
+            log.debug("Invalid JWT token: {}", e.getMessage());
         }
-        return false;
+        return null;
     }
 
-    public boolean isAccessToken(String token) {
-        try {
-            Claims claims = parseClaims(token);
-            return "access".equals(claims.get("type"));
-        } catch (Exception e) {
-            return false;
-        }
+    public boolean validateToken(String token) {
+        return parseAndValidateClaims(token) != null;
     }
 
-    public boolean isRefreshToken(String token) {
-        try {
-            Claims claims = parseClaims(token);
-            return "refresh".equals(claims.get("type"));
-        } catch (Exception e) {
-            return false;
-        }
+    public boolean isAccessToken(Claims claims) {
+        return claims != null && "access".equals(claims.get("type", String.class));
+    }
+
+    public boolean isRefreshToken(Claims claims) {
+        return claims != null && "refresh".equals(claims.get("type", String.class));
     }
 
     public String getUsername(String token) {
-        return parseClaims(token).getSubject();
+        Claims claims = parseAndValidateClaims(token);
+        return claims != null ? claims.getSubject() : null;
     }
 
-    public Date getExpiration(String token) {
-        return parseClaims(token).getExpiration();
+    public long getAccessTokenExpirationSeconds() {
+        return accessTokenExpiration / 1000L;
     }
 
-    public long getRemainingTime(String token) {
-        Date expiration = getExpiration(token);
-        return expiration.getTime() - System.currentTimeMillis();
-    }
-
-    private Claims parseClaims(String token) {
-        return Jwts.parserBuilder()
-                .setSigningKey(key)
-                .build()
-                .parseClaimsJws(token)
-                .getBody();
+    public long getRefreshTokenExpirationMs() {
+        return refreshTokenExpiration;
     }
 }

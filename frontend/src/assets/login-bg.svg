@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <filter id="paper" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.004 0.006" numOctaves="4" seed="7"/>
+      <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.4 0.95"/>
+    </filter>
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3"/>
+      <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1 0.75"/>
+    </filter>
+    <linearGradient id="fade" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fbfaf6"/>
+      <stop offset="1" stop-color="#f1f2ec"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#fade)"/>
+  <rect width="1920" height="1080" filter="url(#paper)" opacity=".07"/>
+  <g transform="matrix(0.866 0.5 -0.866 0.5 1540 560)">
+    <rect x="-24" y="-24" width="1168" height="1168" fill="#6a9a57"/>
+    <rect x="0" y="0" width="140" height="140" fill="#eef0d8"/><rect x="0" y="140" width="140" height="140" fill="#7fb069"/><rect x="0" y="280" width="140" height="140" fill="#eef0d8"/><rect x="0" y="420" width="140" height="140" fill="#7fb069"/><rect x="0" y="560" width="140" height="140" fill="#eef0d8"/><rect x="0" y="700" width="140" height="140" fill="#7fb069"/><rect x="0" y="840" width="140" height="140" fill="#eef0d8"/><rect x="0" y="980" width="140" height="140" fill="#7fb069"/><rect x="140" y="0" width="140" height="140" fill="#7fb069"/><rect x="140" y="140" width="140" height="140" fill="#eef0d8"/><rect x="140" y="280" width="140" height="140" fill="#7fb069"/><rect x="140" y="420" width="140" height="140" fill="#eef0d8"/><rect x="140" y="560" width="140" height="140" fill="#7fb069"/><rect x="140" y="700" width="140" height="140" fill="#eef0d8"/><rect x="140" y="840" width="140" height="140" fill="#7fb069"/><rect x="140" y="980" width="140" height="140" fill="#eef0d8"/><rect x="280" y="0" width="140" height="140" fill="#eef0d8"/><rect x="280" y="140" width="140" height="140" fill="#7fb069"/><rect x="280" y="280" width="140" height="140" fill="#eef0d8"/><rect x="280" y="420" width="140" height="140" fill="#7fb069"/><rect x="280" y="560" width="140" height="140" fill="#eef0d8"/><rect x="280" y="700" width="140" height="140" fill="#7fb069"/><rect x="280" y="840" width="140" height="140" fill="#eef0d8"/><rect x="280" y="980" width="140" height="140" fill="#7fb069"/><rect x="420" y="0" width="140" height="140" fill="#7fb069"/><rect x="420" y="140" width="140" height="140" fill="#eef0d8"/><rect x="420" y="280" width="140" height="140" fill="#7fb069"/><rect x="420" y="420" width="140" height="140" fill="#eef0d8"/><rect x="420" y="560" width="140" height="140" fill="#7fb069"/><rect x="420" y="700" width="140" height="140" fill="#eef0d8"/><rect x="420" y="840" width="140" height="140" fill="#7fb069"/><rect x="420" y="980" width="140" height="140" fill="#eef0d8"/><rect x="560" y="0" width="140" height="140" fill="#eef0d8"/><rect x="560" y="140" width="140" height="140" fill="#7fb069"/><rect x="560" y="280" width="140" height="140" fill="#eef0d8"/><rect x="560" y="420" width="140" height="140" fill="#7fb069"/><rect x="560" y="560" width="140" height="140" fill="#eef0d8"/><rect x="560" y="700" width="140" height="140" fill="#7fb069"/><rect x="560" y="840" width="140" height="140" fill="#eef0d8"/><rect x="560" y="980" width="140" height="140" fill="#7fb069"/><rect x="700" y="0" width="140" height="140" fill="#7fb069"/><rect x="700" y="140" width="140" height="140" fill="#eef0d8"/><rect x="700" y="280" width="140" height="140" fill="#7fb069"/><rect x="700" y="420" width="140" height="140" fill="#eef0d8"/><rect x="700" y="560" width="140" height="140" fill="#7fb069"/><rect x="700" y="700" width="140" height="140" fill="#eef0d8"/><rect x="700" y="840" width="140" height="140" fill="#7fb069"/><rect x="700" y="980" width="140" height="140" fill="#eef0d8"/><rect x="840" y="0" width="140" height="140" fill="#eef0d8"/><rect x="840" y="140" width="140" height="140" fill="#7fb069"/><rect x="840" y="280" width="140" height="140" fill="#eef0d8"/><rect x="840" y="420" width="140" height="140" fill="#7fb069"/><rect x="840" y="560" width="140" height="140" fill="#eef0d8"/><rect x="840" y="700" width="140" height="140" fill="#7fb069"/><rect x="840" y="840" width="140" height="140" fill="#eef0d8"/><rect x="840" y="980" width="140" height="140" fill="#7fb069"/><rect x="980" y="0" width="140" height="140" fill="#7fb069"/><rect x="980" y="140" width="140" height="140" fill="#eef0d8"/><rect x="980" y="280" width="140" height="140" fill="#7fb069"/><rect x="980" y="420" width="140" height="140" fill="#eef0d8"/><rect x="980" y="560" width="140" height="140" fill="#7fb069"/><rect x="980" y="700" width="140" height="140" fill="#eef0d8"/><rect x="980" y="840" width="140" height="140" fill="#7fb069"/><rect x="980" y="980" width="140" height="140" fill="#eef0d8"/>
+  </g>
+  <g>
+    <ellipse cx="1380" cy="826" rx="78" ry="26" fill="#000" opacity=".12"/>
+    <ellipse cx="1350" cy="820" rx="62" ry="22" fill="#cfd0cc"/>
+    <path d="M1288 820 v-22 a62 22 0 0 1 124 0 v22 a62 22 0 0 1 -124 0z" fill="#f4f4f2"/>
+    <path d="M1316 796 L1332 690 h36 L1384 796 a34 12 0 0 1 -68 0z" fill="#f4f4f2"/>
+    <path d="M1354 690 h14 L1384 796 a34 12 0 0 1 -30 10z" fill="#cfd0cc"/>
+    <ellipse cx="1350" cy="688" rx="34" ry="11" fill="#cfd0cc"/>
+    <circle cx="1350" cy="652" r="34" fill="#f4f4f2"/>
+    <path d="M1360 620 a34 34 0 0 1 0 64 a40 40 0 0 0 0 -64z" fill="#cfd0cc"/>
+  </g>
+  <g>
+    <ellipse cx="1670" cy="911" rx="78" ry="26" fill="#000" opacity=".12"/>
+    <ellipse cx="1640" cy="905" rx="62" ry="22" fill="#2a2a2c"/>
+    <path d="M1578 905 v-22 a62 22 0 0 1 124 0 v22 a62 22 0 0 1 -124 0z" fill="#3b3b3d"/>
+    <path d="M1606 881 L1622 775 h36 L1674 881 a34 12 0 0 1 -68 0z" fill="#3b3b3d"/>
+    <path d="M1644 775 h14 L1674 881 a34 12 0 0 1 -30 10z" fill="#2a2a2c"/>
+    <ellipse cx="1640" cy="773" rx="34" ry="11" fill="#2a2a2c"/>
+    <circle cx="1640" cy="737" r="34" fill="#3b3b3d"/>
+    <path d="M1650 705 a34 34 0 0 1 0 64 a40 40 0 0 0 0 -64z" fill="#2a2a2c"/>
+  </g>
+  <rect width="1920" height="1080" filter="url(#grain)" opacity=".05"/>
+</svg>

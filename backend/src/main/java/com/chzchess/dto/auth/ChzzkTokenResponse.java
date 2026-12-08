@@ -8,9 +8,28 @@ import lombok.*;
 @AllArgsConstructor
 @Builder
 public class ChzzkTokenResponse {
-    private String access_token;
-    private String token_type;
-    private Integer expires_in;
-    private String refresh_token;
-    private String scope;
+    private Integer code;
+    private String message;
+    private Content content;
+
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class Content {
+        private String accessToken;
+        private String refreshToken;
+        private String tokenType;
+        private Integer expiresIn;
+        private String scope;
+    }
+
+    public String getAccessToken() {
+        return content != null ? content.getAccessToken() : null;
+    }
+
+    public String getRefreshToken() {
+        return content != null ? content.getRefreshToken() : null;
+    }
 }

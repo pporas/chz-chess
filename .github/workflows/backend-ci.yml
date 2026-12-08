@@ -5,85 +5,46 @@ on:
     branches: [main]
     paths:
       - 'backend/**'
-      - 'docker-compose.yml'
       - 'Dockerfile.backend'
+      - '.github/workflows/backend-ci.yml'
   pull_request:
     branches: [main]
     paths:
       - 'backend/**'
-      - 'docker-compose.yml'
       - 'Dockerfile.backend'
+      - '.github/workflows/backend-ci.yml'
 
 jobs:
-  build-and-test:
+  build:
     runs-on: ubuntu-latest
-
-    services:
-      mariadb:
-        image: mariadb:11
-        env:
-          MYSQL_ROOT_PASSWORD: password
-          MYSQL_DATABASE: chz_chess_test
-          MYSQL_USER: chzchess
-          MYSQL_PASSWORD: chzchess
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="healthcheck.sh --connect --innodb_initialized"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=5
-
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v4
         with:
           java-version: '17'
           distribution: 'temurin'
-          cache: 'gradle'
 
-      - name: Grant execute permission for gradlew
-        run: chmod +x ./backend/gradlew
-
-      - name: Build with Gradle
-        run: ./backend/gradlew build --no-daemon
-        working-directory: ./backend
-        env:
-          DB_HOST: localhost
-          DB_PORT: 3306
-          DB_NAME: chz_chess_test
-          DB_USER: chzchess
-          DB_PASSWORD: chzchess
-          JWT_SECRET: test-secret-key-for-testing-purposes-only-min-256-bits-length
-          CHZZK_CLIENT_ID: test
-          CHZZK_CLIENT_SECRET: test
-          CHZZK_REDIRECT_URI: http://localhost:3000/callback
-          WS_ALLOWED_ORIGINS: http://localhost:3000
-
-      - name: Upload build artifacts
-        uses: actions/upload-artifact@v4
+      # 저장소에 gradlew가 없어 Dockerfile과 같은 Gradle 8.5를 쓴다
+      - uses: gradle/actions/setup-gradle@v4
         with:
-          name: backend-jar
-          path: backend/build/libs/*.jar
-          retention-days: 1
+          gradle-version: '8.5'
 
-  docker-build:
-    needs: build-and-test
+      - name: Build
+        run: gradle build --no-daemon
+        working-directory: backend
+
+  docker:
+    needs: build
     runs-on: ubuntu-latest
     if: github.event_name == 'push'
     steps:
       - uses: actions/checkout@v4
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Build backend Docker image
-        uses: docker/build-push-action@v5
+      - uses: docker/setup-buildx-action@v3
+      - name: Build backend image
+        uses: docker/build-push-action@v6
         with:
           context: .
           file: Dockerfile.backend
           push: false
-          tags: chz-chess-backend:latest
-          load: true
+          tags: chz-chess-backend:ci

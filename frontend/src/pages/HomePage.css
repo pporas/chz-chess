@@ -1,0 +1,548 @@
+/* 메인 화면 전체를 한 번에 8% 줄인다 */
+.home {
+  zoom: 0.92;
+  padding-block: 1.5rem;
+}
+
+/* 넓은 화면: 남는 세로 공간을 위아래로 나눠 내용이 화면 가운데(아래쪽 공백 없이) 오게 한다.
+   zoom이 길이에 곱해지므로 화면 높이(헤더 56px + main 위아래 여백 제외)를 0.92로 나눠 맞춘다. */
+@media (min-width: 861px) {
+  .home {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: calc((100dvh - 56px - 2.5rem) / 0.92);
+  }
+}
+
+/* 제목 줄 오른쪽 끝에 ⚙️ · 게임 시작 */
+.home-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.home-actions {
+  --action-h: 3.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.settings-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--action-h);
+  height: var(--action-h);
+  flex-shrink: 0;
+  font-size: 1.35rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: background 0.15s, transform 0.15s;
+}
+
+.settings-btn:hover {
+  background: var(--surface-2);
+}
+
+.settings-btn:hover span {
+  display: inline-block;
+  transform: rotate(30deg);
+  transition: transform 0.2s;
+}
+
+.settings-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 8px;
+  height: 8px;
+  background: var(--danger);
+  border-radius: 50%;
+}
+
+.start-btn {
+  min-width: 9rem;
+  height: var(--action-h);
+  padding-block: 0;
+}
+
+.home-intro h1 {
+  font-size: clamp(2rem, 4vw, 2.75rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.home-intro .vs {
+  color: var(--primary);
+}
+
+.home-intro {
+  container-type: inline-size;
+}
+
+/* 보드 이미지 옆 빈 공간에 플레이 방법을 둔다 */
+.home-showcase {
+  display: grid;
+  grid-template-columns: minmax(0, 640px) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: stretch;
+  margin-top: 1.25rem;
+}
+
+/* 오른쪽 열은 높이를 보드에 맞춘다(height 0 + min-height 100%로 행 높이 계산에서 빠짐).
+   그래서 보드와 전적 카드의 아래 끝이 항상 맞고, 넘치는 기록은 목록 안에서 스크롤된다. */
+.home-side {
+  container-type: inline-size;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 1rem;
+  min-width: 0;
+  height: 0;
+  min-height: 100%;
+}
+
+.home-hero {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  align-self: start;
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.steps b {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  flex-shrink: 0;
+  font-size: 0.8125rem;
+  color: #fff;
+  background: var(--primary);
+  border-radius: 50%;
+}
+
+.steps li > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.steps strong {
+  font-size: 0.875rem;
+}
+
+.steps span {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+@container (max-width: 600px) {
+  .steps {
+    grid-template-columns: 1fr;
+  }
+}
+
+@container (max-width: 1000px) {
+  .home-showcase {
+    grid-template-columns: 1fr;
+  }
+
+  .home-hero {
+    width: min(100%, 580px);
+  }
+
+  .home-side {
+    height: auto;
+    min-height: 0;
+  }
+
+  .recent.is-scroll {
+    max-height: calc(9 * 2.3rem);
+  }
+}
+
+/* 전적 카드는 보드 옆에서 튀지 않게 조금 작게 */
+.record {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 1.125rem 1.35rem;
+}
+
+.recent-empty {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 6rem;
+  margin: 0.875rem 0 0;
+  font-size: 0.875rem;
+  color: var(--muted);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+}
+
+.record header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 0.875rem;
+}
+
+.record h2 {
+  font-size: 1rem;
+}
+
+.setup h2 {
+  font-size: 1.0625rem;
+}
+
+.record-note {
+  margin: -0.5rem 0 0.875rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.record-score {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.625rem;
+}
+
+.record-score div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.625rem 0;
+  font-size: 0.875rem;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.record-score strong {
+  font-size: 1.5rem;
+  line-height: 1.1;
+}
+
+.record-score .is-win strong {
+  color: var(--primary);
+}
+
+.record-score .is-loss strong {
+  color: var(--danger);
+}
+
+.recent {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.875rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+}
+
+/* 넘치는 기록은 목록 안에서 스크롤 (넓은 화면은 보드 높이까지, 좁은 화면은 9판까지) */
+.recent.is-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 0.25rem;
+}
+
+.recent li {
+  border-top: 1px solid var(--border);
+}
+
+.recent-link {
+  display: grid;
+  grid-template-columns: 2rem 1.75rem 1fr auto auto auto;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.375rem 0.375rem;
+  margin: 0 -0.375rem;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 8px;
+  transition: background 0.15s;
+}
+
+.recent-link:hover {
+  background: var(--surface-2);
+}
+
+.recent-link:focus-visible {
+  outline: 2px solid var(--primary);
+}
+
+.recent-go {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--primary-strong);
+}
+
+.recent-date {
+  min-width: 5.5rem;
+  text-align: right;
+}
+
+
+
+
+
+/* 설정은 창 두 개(게임 설정 / 조작)로 나란히 띄운다. dialog 자체는 투명한 틀 */
+.settings-dialog {
+  max-width: calc(100vw - 2rem);
+  max-height: calc(100dvh - 2rem);
+  padding: 0;
+  color: var(--text);
+  background: transparent;
+  border: none;
+  overflow: visible;
+}
+
+.settings-dialog::backdrop {
+  background: rgba(30, 35, 25, 0.35);
+}
+
+.settings-dialog[open] {
+  animation: dialog-in 0.16s ease-out;
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+.settings-windows {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+/* 창마다 둥근 모서리를 유지하고, 길면 창 안쪽에서 스크롤 */
+.setup-window {
+  display: flex;
+  width: min(440px, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  background: var(--surface);
+  border-radius: 16px;
+  box-shadow: 0 20px 60px rgba(40, 50, 30, 0.25);
+  overflow: hidden;
+}
+
+.setup-window-side {
+  width: min(320px, calc(100vw - 2rem));
+}
+
+.setup {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.9rem;
+  min-height: 0;
+  padding: 1.25rem 1.5rem;
+  overflow-y: auto;
+}
+
+.setup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 2rem;
+}
+
+.dialog-close {
+  width: 2rem;
+  height: 2rem;
+  font-size: 1rem;
+  color: var(--muted);
+  background: none;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.dialog-close:hover {
+  background: var(--surface-2);
+}
+
+.setup-tip {
+  margin: 0;
+  padding-top: 0.875rem;
+  font-size: 0.8125rem;
+  color: var(--muted);
+  border-top: 1px dashed var(--border);
+}
+
+/* 좁은 화면: 두 창을 위아래로 쌓고 바깥 틀에서 스크롤 */
+@media (max-width: 820px) {
+  .settings-dialog {
+    overflow-y: auto;
+  }
+
+  .settings-windows {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .setup-window,
+  .setup-window-side {
+    width: min(440px, calc(100vw - 2rem));
+    max-height: none;
+  }
+}
+
+.setup-actions {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 0.5rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.field-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.field-value {
+  color: var(--primary-strong);
+}
+
+.field-hint {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.segmented {
+  display: flex;
+  padding: 3px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.segmented button {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  padding: 0.5rem 0.25rem;
+  font-weight: 600;
+  color: var(--muted);
+  background: none;
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.segmented button.is-active {
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.toggle span {
+  display: flex;
+  flex-direction: column;
+}
+
+.toggle-hint {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.toggle input {
+  align-self: flex-start;
+  margin-top: 0.2rem;
+  flex-shrink: 0;
+  width: 1.05rem;
+  height: 1.05rem;
+  accent-color: var(--primary);
+}
+
+.chat-check {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.625rem 0.875rem;
+  font-size: 0.875rem;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.chat-check.is-ok {
+  color: var(--primary-strong);
+  background: var(--primary-soft);
+}
+
+.chat-check.is-fail {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.chat-check.is-none {
+  color: var(--warn);
+  background: var(--warn-soft);
+}
+
+@media (max-width: 640px) {
+  .home-actions {
+    width: 100%;
+  }
+
+
+  .start-btn {
+    flex: 1;
+  }
+}
