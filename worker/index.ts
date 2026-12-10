@@ -18,6 +18,7 @@ import {
   canSendChat,
   cleanupTestAccounts,
   ensureSchema,
+  isMissingTable,
   findUser,
   findUserById,
   hasChzzkChannel,
@@ -26,7 +27,6 @@ import {
   toAdminUser,
   toRecordItem,
   toUserInfo,
-  upsertUser,
 } from './db';
 import { HttpError, badRequest, conflict, json, noContent, notFound, readCookie, readJson, unauthorized } from './http';
 
@@ -73,16 +73,83 @@ const adminCode = (env: Env) => (env.ADMIN_CODE?.trim().length ?? 0) >= 8 ? env.
 const devLoginEnabled = (env: Env) => env.DEV_LOGIN_ENABLED === 'true';
 const redirectUri = (ctx: Context) => ctx.env.CHZZK_REDIRECT_URI || `${ctx.url.origin}/callback`;
 
-/** 액세스/리프레시 토큰을 새로 발급하고 리프레시 토큰을 저장한다 (예전 리프레시 토큰은 무효) */
+const authResponse = (user: UserRow, accessToken: string, refreshToken: string) => ({
+  accessToken,
+  refreshToken,
+  expiresIn: accessTtlSeconds,
+  user: toUserInfo(user),
+});
+
+/** 리프레시: 토큰을 새로 발급하고 저장한다 (예전 리프레시 토큰은 무효) */
 async function issueTokens(env: Env, user: UserRow) {
   if (user.is_active !== 1) throw conflict('이용이 제한된 계정이에요. 관리자에게 문의해 주세요.');
   const secret = jwtSecret(env);
-  const accessToken = await signToken(secret, user.chzzk_user_id, 'access');
-  const refreshToken = await signToken(secret, user.chzzk_user_id, 'refresh');
+  const [accessToken, refreshToken] = await Promise.all([
+    signToken(secret, user.chzzk_user_id, 'access'),
+    signToken(secret, user.chzzk_user_id, 'refresh'),
+  ]);
   const saved = await env.DB.prepare('UPDATE users SET refresh_token = ?, updated_at = ? WHERE id = ? RETURNING *')
     .bind(refreshToken, now(), user.id)
     .first<UserRow>();
-  return { accessToken, refreshToken, expiresIn: accessTtlSeconds, user: toUserInfo(saved!) };
+  return authResponse(saved!, accessToken, refreshToken);
+}
+
+interface LoginInput {
+  chzzkUserId: string;
+  nickname: string;
+  profileImageUrl: string;
+  admin?: boolean;
+  /** 치지직 로그인으로 받은 토큰. 없으면 저장된 토큰을 그대로 둔다. */
+  chzzkToken?: chzzk.ChzzkToken;
+}
+
+/**
+ * 로그인: 사용자를 만들거나 이름·사진을 갱신하고, 새 리프레시 토큰과 치지직 토큰을 저장하는 일을
+ * 쿼리 한 번에 끝낸다 (D1 왕복이 로그인 지연의 대부분이라 한 번으로 줄인다).
+ */
+async function login(env: Env, input: LoginInput) {
+  const secret = jwtSecret(env);
+  const token = input.chzzkToken;
+  const [accessToken, refreshToken, chzzkAccess, chzzkRefresh] = await Promise.all([
+    signToken(secret, input.chzzkUserId, 'access'),
+    signToken(secret, input.chzzkUserId, 'refresh'),
+    token ? encrypt(secret, token.accessToken) : null,
+    token?.refreshToken ? encrypt(secret, token.refreshToken) : null,
+  ]);
+  // 만료 1분 전부터는 만료로 본다
+  const chzzkExpiry = token ? new Date(Date.now() + Math.max(0, token.expiresIn - 60) * 1000).toISOString() : null;
+
+  // DO UPDATE 안의 열 이름은 갱신 전 값이다. 정지된 계정에는 리프레시 토큰을 저장하지 않는다.
+  const user = await env.DB.prepare(
+    `INSERT INTO users (chzzk_user_id, nickname, profile_image_url, role, refresh_token,
+       chzzk_access_token, chzzk_refresh_token, chzzk_token_expiry, created_at, updated_at)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?9)
+     ON CONFLICT (chzzk_user_id) DO UPDATE SET
+       nickname = ?2,
+       profile_image_url = ?3,
+       role = CASE WHEN ?4 = 'ADMIN' THEN 'ADMIN' ELSE role END,
+       is_active = CASE WHEN ?4 = 'ADMIN' THEN 1 ELSE is_active END,
+       refresh_token = CASE WHEN ?4 = 'ADMIN' OR is_active = 1 THEN ?5 END,
+       chzzk_access_token = COALESCE(?6, chzzk_access_token),
+       chzzk_refresh_token = COALESCE(?7, chzzk_refresh_token),
+       chzzk_token_expiry = COALESCE(?8, chzzk_token_expiry),
+       updated_at = ?9
+     RETURNING *`
+  )
+    .bind(
+      input.chzzkUserId,
+      input.nickname,
+      input.profileImageUrl,
+      input.admin ? 'ADMIN' : 'USER',
+      refreshToken,
+      chzzkAccess,
+      chzzkRefresh,
+      chzzkExpiry,
+      now()
+    )
+    .first<UserRow>();
+  if (user!.is_active !== 1) throw conflict('이용이 제한된 계정이에요. 관리자에게 문의해 주세요.');
+  return authResponse(user!, accessToken, refreshToken);
 }
 
 /** 치지직 토큰을 암호화해 저장한다. 만료 1분 전부터는 만료로 본다. */
@@ -110,10 +177,14 @@ const clearChzzkTokens = (env: Env, userId: number) =>
     .run();
 
 /** Authorization 헤더의 액세스 토큰으로 사용자를 찾는다. 정지된 계정은 이미 발급된 토큰으로도 막는다. */
-async function currentUser(ctx: Context): Promise<UserRow | null> {
+async function tokenSubject(ctx: Context): Promise<string | null> {
   const header = ctx.request.headers.get('Authorization') ?? '';
   if (!header.startsWith('Bearer ') || !ctx.env.JWT_SECRET) return null;
-  const subject = await verifyToken(ctx.env.JWT_SECRET, header.slice(7), 'access');
+  return verifyToken(ctx.env.JWT_SECRET, header.slice(7), 'access');
+}
+
+async function currentUser(ctx: Context): Promise<UserRow | null> {
+  const subject = await tokenSubject(ctx);
   if (!subject) return null;
   const user = await findUser(ctx.env.DB, subject);
   return user && user.is_active === 1 ? user : null;
@@ -135,12 +206,12 @@ async function requireAdmin(ctx: Context): Promise<UserRow> {
 async function tryLoginAttempt(ctx: Context): Promise<boolean> {
   const ip = ctx.request.headers.get('CF-Connecting-IP') ?? 'local';
   const at = Date.now();
-  const recent = await ctx.env.DB.prepare('SELECT COUNT(*) AS n FROM login_attempts WHERE ip = ? AND at > ?')
-    .bind(ip, at - 60_000)
-    .first<{ n: number }>();
-  if ((recent?.n ?? 0) >= MAX_LOGIN_ATTEMPTS) return false;
-  await ctx.env.DB.prepare('INSERT INTO login_attempts (ip, at) VALUES (?, ?)').bind(ip, at).run();
-  return true;
+  // 이번 시도까지 기록하고 센다 (왕복 한 번)
+  const [, recent] = await ctx.env.DB.batch<{ n: number }>([
+    ctx.env.DB.prepare('INSERT INTO login_attempts (ip, at) VALUES (?, ?)').bind(ip, at),
+    ctx.env.DB.prepare('SELECT COUNT(*) AS n FROM login_attempts WHERE ip = ? AND at > ?').bind(ip, at - 60_000),
+  ]);
+  return recent.results[0].n <= MAX_LOGIN_ATTEMPTS;
 }
 
 // ---------- 로그인 ----------
@@ -180,9 +251,12 @@ async function chzzkCallback(ctx: Context) {
     throw badRequest('치지직 로그인에 실패했어요. 다시 시도해 주세요.');
   }
   const channel = await chzzk.fetchChannel(keys, me.channelId);
-  const user = await upsertUser(ctx.env.DB, me.channelId, me.channelName, channel?.channelImageUrl ?? '');
-  await storeChzzkTokens(ctx.env, user.id, token);
-  const auth = await issueTokens(ctx.env, (await findUserById(ctx.env.DB, user.id))!);
+  const auth = await login(ctx.env, {
+    chzzkUserId: me.channelId,
+    nickname: me.channelName,
+    profileImageUrl: channel?.channelImageUrl ?? '',
+    chzzkToken: token,
+  });
   return json(auth, 200, clearState);
 }
 
@@ -203,11 +277,7 @@ async function devLogin(ctx: Context) {
   const code = adminCode(ctx.env);
   if (code && (safeEqual(nickname, code) || safeEqual(rawChannelId, code))) {
     console.log('관리자 로그인:', ctx.request.headers.get('CF-Connecting-IP'));
-    let admin = await upsertUser(ctx.env.DB, ADMIN_USER_ID, '관리자', '', 'ADMIN');
-    admin = (await ctx.env.DB.prepare("UPDATE users SET role = 'ADMIN', is_active = 1 WHERE id = ? RETURNING *")
-      .bind(admin.id)
-      .first<UserRow>())!;
-    return json(await issueTokens(ctx.env, admin));
+    return json(await login(ctx.env, { chzzkUserId: ADMIN_USER_ID, nickname: '관리자', profileImageUrl: '', admin: true }));
   }
   if (!devLoginEnabled(ctx.env)) return json({ message: '테스트 로그인이 꺼져 있어요.' }, 403);
 
@@ -215,13 +285,11 @@ async function devLogin(ctx: Context) {
     if (!isChannelId(channelId)) throw badRequest('치지직 채널 ID 형식이 아니에요. (32자리 영문/숫자)');
     const channel = ctx.env.CHZZK_CLIENT_ID ? await chzzk.fetchChannel(chzzkKeys(ctx.env), channelId) : null;
     const name = channel?.channelName || nickname || '스트리머';
-    const user = await upsertUser(ctx.env.DB, channelId, name, channel?.channelImageUrl ?? '');
-    return json(await issueTokens(ctx.env, user));
+    return json(await login(ctx.env, { chzzkUserId: channelId, nickname: name, profileImageUrl: channel?.channelImageUrl ?? '' }));
   }
 
   const name = nickname.slice(0, 50);
-  const user = await upsertUser(ctx.env.DB, DEV_USER_PREFIX + name.toLowerCase(), name, '');
-  return json(await issueTokens(ctx.env, user));
+  return json(await login(ctx.env, { chzzkUserId: DEV_USER_PREFIX + name.toLowerCase(), nickname: name, profileImageUrl: '' }));
 }
 
 async function refresh(ctx: Context) {
@@ -383,13 +451,24 @@ async function getRecord(ctx: Context) {
 }
 
 async function stats(ctx: Context) {
-  const user = await requireUser(ctx);
-  const { results } = await ctx.env.DB.prepare(
-    'SELECT * FROM game_records WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT 30'
-  )
-    .bind(user.id)
-    .all<RecordRow>();
-  return json({ wins: user.wins, losses: user.losses, draws: user.draws, recent: results.map(toRecordItem) });
+  // 사용자 확인과 최근 기록 조회를 왕복 한 번에 한다
+  const subject = await tokenSubject(ctx);
+  if (!subject) throw unauthorized();
+  const [users, records] = await ctx.env.DB.batch([
+    ctx.env.DB.prepare('SELECT * FROM users WHERE chzzk_user_id = ?').bind(subject),
+    ctx.env.DB.prepare(
+      `SELECT r.* FROM game_records r JOIN users u ON u.id = r.user_id
+       WHERE u.chzzk_user_id = ? ORDER BY r.created_at DESC, r.id DESC LIMIT 30`
+    ).bind(subject),
+  ]);
+  const user = users.results[0] as UserRow | undefined;
+  if (!user || user.is_active !== 1) throw unauthorized();
+  return json({
+    wins: user.wins,
+    losses: user.losses,
+    draws: user.draws,
+    recent: (records.results as unknown as RecordRow[]).map(toRecordItem),
+  });
 }
 
 // ---------- 관리자 ----------
@@ -504,8 +583,15 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
   for (const [method, pattern, handler] of ROUTES) {
     const match = pattern.exec(url.pathname);
     if (!match || method !== request.method) continue;
-    await ensureSchema(env.DB);
-    return handler({ env, request, url, params: match.slice(1) });
+    const params = match.slice(1);
+    try {
+      return await handler({ env, request: request.clone(), url, params });
+    } catch (e) {
+      // 새 데이터베이스라 테이블이 없으면 만들고 한 번 더 한다 (평소에는 왕복을 더하지 않는다)
+      if (!isMissingTable(e)) throw e;
+      await ensureSchema(env.DB);
+      return handler({ env, request, url, params });
+    }
   }
   return json({ message: '없는 주소예요.' }, 404);
 }

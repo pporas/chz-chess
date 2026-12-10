@@ -1,4 +1,4 @@
-// D1(SQLite) 테이블과 사용자 조회. 테이블은 처음 요청 때 없으면 만든다(따로 마이그레이션할 필요 없음).
+// D1(SQLite) 테이블과 사용자 조회. 테이블은 "no such table" 오류가 나면 그때 만든다(따로 마이그레이션할 필요 없음).
 
 export const DEV_USER_PREFIX = 'dev-';
 export const ADMIN_USER_ID = 'admin';
@@ -43,6 +43,7 @@ const SCHEMA = [
 
 let ready: Promise<unknown> | null = null;
 
+/** 테이블이 아직 없을 때(새 데이터베이스) 한 번만 만든다 */
 export function ensureSchema(db: D1Database): Promise<unknown> {
   ready ??= db.batch(SCHEMA.map((sql) => db.prepare(sql))).catch((e) => {
     ready = null; // 다음 요청에서 다시 시도
@@ -94,29 +95,10 @@ export function findUser(db: D1Database, chzzkUserId: string): Promise<UserRow |
   return db.prepare('SELECT * FROM users WHERE chzzk_user_id = ?').bind(chzzkUserId).first<UserRow>();
 }
 
+export const isMissingTable = (e: unknown) => e instanceof Error && e.message.includes('no such table');
+
 export function findUserById(db: D1Database, id: number): Promise<UserRow | null> {
   return db.prepare('SELECT * FROM users WHERE id = ?').bind(id).first<UserRow>();
-}
-
-/** 없으면 만들고, 있으면 이름과 사진만 바꾼다 */
-export async function upsertUser(
-  db: D1Database,
-  chzzkUserId: string,
-  nickname: string,
-  profileImageUrl: string,
-  role = 'USER'
-): Promise<UserRow> {
-  const at = now();
-  const user = await db
-    .prepare(
-      `INSERT INTO users (chzzk_user_id, nickname, profile_image_url, role, created_at, updated_at)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?5)
-       ON CONFLICT (chzzk_user_id) DO UPDATE SET nickname = ?2, profile_image_url = ?3, updated_at = ?5
-       RETURNING *`
-    )
-    .bind(chzzkUserId, nickname, profileImageUrl, role, at)
-    .first<UserRow>();
-  return user!;
 }
 
 export function toUserInfo(user: UserRow) {
