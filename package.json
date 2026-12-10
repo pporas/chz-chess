@@ -1,0 +1,16 @@
+{
+  "name": "chz-chess",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "cd frontend && (test -d node_modules || npm ci) && npm run build",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc -p worker"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261123.1",
+    "typescript": "^5.9.3",
+    "wrangler": "4.167.0"
+  }
+}

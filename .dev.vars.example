@@ -1,0 +1,16 @@
+# 로컬 개발(npm run dev)용 비밀 값. 이 파일을 .dev.vars로 복사해 채운다 (.dev.vars는 깃에 올리지 않는다)
+# 배포한 Worker에는 Cloudflare 대시보드 > Settings > Variables and Secrets에 같은 이름으로 넣는다.
+
+# 치지직 개발자 센터에서 발급 (권한: 유저 정보 조회, 채팅 메시지 조회, 채팅 메시지 쓰기)
+# 로그인 리디렉션 URL: 로컬은 http://localhost:8787/callback, 배포 후는 https://<도메인>/callback
+CHZZK_CLIENT_ID=
+CHZZK_CLIENT_SECRET=
+
+# JWT 서명과 치지직 토큰 암호화 키 (32자 이상 랜덤 문자열)
+JWT_SECRET=
+
+# 관리자 진입 코드 (테스트 로그인 칸에 입력, 8자 이상일 때만 켜짐)
+ADMIN_CODE=
+
+# 테스트 로그인 허용 여부. 테스트 계정 기록은 하루 지나면 자동 삭제된다.
+DEV_LOGIN_ENABLED=true

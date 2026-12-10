@@ -1,0 +1,29 @@
+name: CI
+
+# 배포는 Cloudflare가 GitHub 푸시를 받아서 한다. 여기서는 빌드가 깨지지 않았는지만 확인한다.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: |
+            package-lock.json
+            frontend/package-lock.json
+
+      - name: Worker 타입 검사
+        run: npm ci && npm run typecheck
+
+      - name: 화면 린트·빌드
+        working-directory: frontend
+        run: npm ci && npm run lint && npm run build

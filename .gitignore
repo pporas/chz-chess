@@ -1,7 +1,9 @@
-# 비밀 값·인증서 (서버에만 둔다)
+# 비밀 값·인증서
 .env
 .env.*
-!.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
 ssl/
 *.pem
 *.key
@@ -9,9 +11,7 @@ ssl/
 # 빌드 결과·의존성
 node_modules/
 frontend/dist/
-backend/build/
-backend/.gradle/
-.gradle/
+.wrangler/
 
 # 에디터·OS
 .idea/
